@@ -39,7 +39,7 @@ const SwiperSlider = () => {
                         </p>
                         <Link
                             to="/allclasses"
-                            className="btn bg-green-600 text-white md:btn-lg btn-gradient rounded-full hover:text-black"
+                            className="btn bg-green-600 border-0  text-white md:btn-lg btn-gradient rounded-full hover:text-white"
                         >
                             Explore Classes
                         </Link>
@@ -67,7 +67,7 @@ const SwiperSlider = () => {
                         </p>
                         <Link
                             to="/allclasses"
-                            className="btn bg-green-600 text-white md:btn-lg btn-gradient rounded-full hover:text-black"
+                            className="btn bg-green-600 border-0  text-white md:btn-lg btn-gradient rounded-full hover:text-white"
                         >
                             Explore Classes
                         </Link>
@@ -95,7 +95,7 @@ const SwiperSlider = () => {
                         </p>
                         <Link
                             to="/allclasses"
-                            className="btn bg-green-600 text-white md:btn-lg btn-gradient rounded-full hover:text-black"
+                            className="btn bg-green-600 border-0 text-white md:btn-lg btn-gradient rounded-full hover:text-white"
                         >
                             Explore Classes
                         </Link>
@@ -123,7 +123,7 @@ const SwiperSlider = () => {
                         </p>
                         <Link
                             to="/allclasses"
-                            className="btn bg-green-600 text-white md:btn-lg btn-gradient rounded-full hover:text-black"
+                            className="btn bg-green-600 border-0 text-white md:btn-lg btn-gradient rounded-full hover:text-white"
                         >
                             Explore Classes
                         </Link>

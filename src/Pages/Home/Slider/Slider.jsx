@@ -7,7 +7,8 @@ const Slider = () => {
             <Carousel>
                 <div>
                     <div className="relative">
-                        <img src="https://cutewallpaper.org/21/windows-10-4k-backgrounds/Original-Windows-10-Home-Wallpaper-1920x1080-.jpg" className="h-[500px]" />
+                        <img src="https://drscdn.500px.org/photo/103798759/q=80_m=1500/v2?sig=152f81800f9b91b23612d1b969d06f58ecaefe86eaea3659a90fb84aa870a3d9"
+                        className="h-[500px]" />
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-black opacity-50">
                             <h2 className="text-white text-4xl mb-4 font-bold">Capturing Souls: The Art of Portrait Photography</h2>
                             <p className="text-sm">Mastering the Craft of Portraiture and Unleashing the Power of Human Connection</p>
@@ -16,7 +17,7 @@ const Slider = () => {
                 </div>
                 <div>
                     <div className="relative">
-                        <img src="https://th.bing.com/th/id/R.2a5a6006bc06981b9f29935ea228f4af?rik=UrKUdJtf8jWHng&riu=http%3a%2f%2fqwallps.com%2fwp-content%2fuploads%2f2021%2f03%2fBeach-Macro-Photo-Wallpaper-with-Seashell-and-Sunrise.jpg&ehk=Phpvg1l9f1h6bH1VEnfzC%2bg9wobds10Od5UIcKwoNPQ%3d&risl=&pid=ImgRaw&r=0" className="h-[500px]" />
+                        <img src="https://drscdn.500px.org/photo/103798759/q%3D80_m%3D1500/v2?sig=152f81800f9b91b23612d1b969d06f58ecaefe86eaea3659a90fb84aa870a3d9" className="h-[500px]" />
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-white bg-black opacity-50">
                             <h2 className="text-white text-4xl mb-4 font-bold">Unveiling the Microcosmos: The Art of Macro Photography</h2>
                             <p className="text-sm">Exploring the Hidden Beauty and Intricate Details of the Miniature World</p>

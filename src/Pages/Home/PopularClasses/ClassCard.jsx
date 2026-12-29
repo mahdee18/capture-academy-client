@@ -44,7 +44,7 @@ const ClassCard = () => {
                                 <span className="text-white py-3 px-2 bg-black text-center text-lg font-semibold">
                                     Available seats: {item.available_seats}
                                 </span>
-                                <button className='btn bg-green-600 text-white hover:text-black btn-block mt-10'>Select This Class</button>
+                                <button className='btn bg-green-600 text-white hover:text-white btn-block mt-10'>Select This Class</button>
                             </div>
                         </div>
                     </div>

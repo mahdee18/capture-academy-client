@@ -24,20 +24,35 @@ const AuthProviders = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const createUser = useCallback((email, password) => {
-    setLoading(true);
-    return createUserWithEmailAndPassword(auth, email, password);
-  }, []);
+const createUser = useCallback(async (email, password) => {
+  setLoading(true);
+  try {
+    return await createUserWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    setLoading(false);
+    throw error;
+  }
+}, []);
 
-  const signInWithGoogle = useCallback(() => {
-    setLoading(true);
-    return signInWithPopup(auth, googleProvider);
-  }, []);
+const signInWithGoogle = useCallback(async () => {
+  setLoading(true);
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    setLoading(false);
+    throw error;
+  }
+}, []);
 
-  const signIn = useCallback((email, password) => {
-    setLoading(true);
-    return signInWithEmailAndPassword(auth, email, password);
-  }, []);
+const signIn = useCallback(async (email, password) => {
+  setLoading(true);
+  try {
+    return await signInWithEmailAndPassword(auth, email, password);
+  } catch (error) {
+    setLoading(false);
+    throw error;
+  }
+}, []);
 
   const updateUserProfile = useCallback((name, photo) => {
     return updateProfile(auth.currentUser, {

@@ -1,248 +1,321 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Helmet } from 'react-helmet';
-import SocialLogin from '../../shared/SocialLogin/SocialLogin';
-import useAuth from '../../Hooks/useAuth';
-import Swal from 'sweetalert2';
+import { useState } from "react";
+import { Helmet } from "react-helmet";
+import { useForm } from "react-hook-form";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  FiUser,
+  FiMail,
+  FiLock,
+  FiImage,
+  FiEye,
+  FiEyeOff,
+  FiAlertCircle,
+  FiArrowRight,
+} from "react-icons/fi";
+import SocialLogin from "../../shared/SocialLogin/SocialLogin";
+import useAuth from "../../Hooks/useAuth";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://capture-academy-server-eta.vercel.app";
 
 const Register = () => {
-    const { register, handleSubmit, reset, formState: { errors } } = useForm();
-    const [showPassword, setShowPassword] = useState(false);
-    const { createUser, updateUserProfile } = useAuth()
-    const location = useLocation()
-    const navigate = useNavigate()
-    const from = location.state?.from?.pathname || '/'
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-    const onSubmit = (data) => {
-        console.log(data);
-        createUser(data.email, data.password)
-            .then((result) => {
-                const loggedUser = result.user;
-                console.log(loggedUser);
-                return updateUserProfile(data.name, data.photoURL);
-            })
-            .then(() => {
-                const saveUsers = { name: data.name, email: data.email, role: "student" };
-                return fetch("https://capture-academy-server-eta.vercel.app/users", {
-                    method: "POST",
-                    headers: {
-                        "content-type": "application/json",
-                    },
-                    body: JSON.stringify(saveUsers),
-                });
-            })
-            .then((res) => res.json())
-            .then(() => {
-                // reset();
-                navigate("/");
-            })
-            .catch((error) => {
-                console.log(error);
-            });
-    };
+  const { createUser, updateUserProfile } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const from = location.state?.from?.pathname || "/";
 
+  const passwordValue = watch("password");
 
+  const onSubmit = async (data) => {
+    setAuthError("");
+    setSubmitting(true);
 
+    const name = data.displayName.trim();
+    const email = data.email.trim();
+    const photoURL = data.photoUrl.trim();
 
-    // toggle show password
-    const toggleShowPassword = () => {
-        setShowPassword(!showPassword);
-    };
-    return (
-        <div>
-            <section className="max-w-7xl mx-auto px-4 py-12">
-                <Helmet>
-                    <title>Capture Academy | Register</title>
-                </Helmet>
-                {/* Component: Card with form */}
-                <form onSubmit={handleSubmit(onSubmit)} className="max-w-[415px] mx-auto overflow-hidden bg-white rounded shadow-md text-slate-500 shadow-slate-200 pb-10">
-                    {/* Body*/}
-                    <div className="p-6">
-                        <header className="mb-4 text-center">
-                            <h3 className="text-xl font-medium text-slate-700">Please Register</h3>
-                        </header>
-                        <div className="flex flex-col">
-                            {/* Input field */}
-                            <div className="relative my-6">
-                                <input
-                                    id="displayName"
+    try {
+      await createUser(email, data.password);
+      await updateUserProfile(name, photoURL);
 
-                                    type="text"
-                                    name="displayName"
-                                    {...register("displayName", { required: true })}
-                                    placeholder="Your name"
-                                    className="relative w-full h-10 px-4 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
+      const res = await fetch(`${API_BASE_URL}/users`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, email, role: "student" }),
+      });
 
-                                />
-                                <label
-                                    htmlFor="id-b03"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your name
-                                </label>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your name</span>
-                                </small>
-                                {errors.displayName && <span className='text-red-600 ml-56'>Name is required</span>}
+      if (!res.ok) {
+        throw new Error("Account created, but saving your profile failed.");
+      }
 
-                            </div>
-                            <div className="relative my-6">
-                                <input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    {...register("email", { required: true })}
-                                    placeholder="your name"
-                                    className="relative w-full h-10 px-4 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b03"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your email
-                                </label>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your email address</span>
-                                </small>
-                                {errors.email && <span className='text-red-600 ml-56'>Email is required</span>}
+      reset();
+      navigate(from, { replace: true });
+    } catch (error) {
+      const code = error?.code || "";
+      if (code === "auth/email-already-in-use") {
+        setAuthError("An account with this email already exists. Try logging in.");
+      } else {
+        setAuthError(error?.message || "Could not create your account. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-                            </div>
-                            {/* Input field */}
-                            <div className="relative my-6">
-                                <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    {...register("password", {
-                                        required: true,
-                                        maxLength: 20,
-                                        minLength: 6,
-                                        pattern: /^(?=.*[A-Z])(?=.*[!@#$&*])(?=.*[0-9])(?=.*[a-z])/
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900";
 
-                                    })}
+  return (
+    <section className="mx-auto flex min-h-[calc(100vh-140px)] max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
+      <Helmet>
+        <title>Capture Academy | Register</title>
+      </Helmet>
 
-                                    placeholder="your password"
-                                    className="relative w-full h-10 px-4 pr-12 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b13"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your password
-                                </label>
-                                <svg
-                                    onClick={toggleShowPassword}
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="absolute top-2.5 right-4 h-5 w-5 stroke-slate-400 cursor-pointer peer-disabled:cursor-not-allowed"
-                                    fill={showPassword ? "none" : "currentColor"}
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                                    />
-                                </svg>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your password</span>
-                                </small>
-                                {errors.password?.type === 'required' && <p role="alert" className='text-red-700 ml-48'>Password is required</p>}
-                                {errors.password?.type === 'minLength' && <p role="alert" className='text-red-700 ml-48'>Password must be 6 character!</p>}
-                                {errors.password?.type === 'maxLength' && <p role="alert" className='text-red-700 ml-48'>Password must be less than 20 character!</p>}
-                                {errors.password?.type === 'pattern' && <p role="alert" className='text-red-700 ml-48'>Password must one uppercase one lowercase and one special character!</p>}
-
-                            </div>
-                            <div className="relative my-6">
-                                <input
-                                    type={showPassword ? "text" : "password"}
-                                    {...register("confirmpassword",
-                                        {
-                                            required: true,
-                                            validate: (value) =>
-                                                value === document.getElementById("password").value,
-                                        }
-                                    )}
-
-                                    placeholder="New password"
-                                    className="relative w-full h-10 px-4 pr-12 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b13"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    New password
-                                </label>
-                                <svg
-                                    onClick={toggleShowPassword}
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="absolute top-2.5 right-4 h-5 w-5 stroke-slate-400 cursor-pointer peer-disabled:cursor-not-allowed"
-                                    fill={showPassword ? "none" : "currentColor"}
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                                    />
-                                </svg>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Re-type new password</span>
-                                </small>
-
-                                {errors.confirmpassword && (
-                                    <p className="text-red-600 ml-44">Passwords do not match.</p>
-                                )}
-
-                            </div>
-                            <div className="relative my-6">
-                                <input
-                                    id="photoUrl"
-                                    type="text"
-                                    name="photoUrl"
-                                    {...register("photoUrl", { required: true })}
-                                    placeholder="Your photo url"
-                                    className="relative w-full h-10 px-4 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b03"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your photo url
-                                </label>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your photo url</span>
-                                </small>
-                                {errors.photoUrl && <span className='text-red-600 ml-44'>Photo URL is required</span>}
-                            </div>
-                        </div>
-                    </div>
-                    {/* Action base sized basic button */}
-                    <div className="flex justify-end p-6 -mt-5">
-                        <button
-                            type="submit"
-                            className="btn border-0 inline-flex items-center justify-center w-full h-10 gap-2 px-5 text-sm font-medium tracking-wide text-white transition duration-300 rounded focus-visible:outline-none whitespace-nowrap bg-green-500 disabled:cursor-not-allowed disabled:border hover:bg-green-700"
-                        >
-                            <span>Register</span>
-                        </button>
-                    </div>
-                    <div className="-mt-1 text-center text-md transition text-slate-400 peer-invalid:text-pink-500">
-                        Already have an account?
-                        <Link className="ml-1 text-green-500 font-semibold" to="/login">
-                            Login
-                        </Link>
-                    </div>
-                    <SocialLogin></SocialLogin>
-                </form>
-                {/* End Card with form */}
-            </section>
+      <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/40 lg:grid-cols-12">
+        {/* Left Visual Panel */}
+        <div className="relative hidden lg:col-span-5 lg:block">
+          <img
+            src="https://images.unsplash.com/photo-1646049491787-785165c38b10?auto=format&fit=crop&w=1200&q=80"
+            alt="Photography studio camera setup"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-950/20" />
+          <div className="absolute inset-x-0 bottom-0 p-10 text-white">
+            <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300 backdrop-blur-sm">
+              Start Your Journey
+            </span>
+            <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight">
+              Learn from creators who shoot for a living.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Join thousands of students mastering portrait, macro, landscape, and editorial photography.
+            </p>
+          </div>
         </div>
-    );
+
+        {/* Right Form Panel */}
+        <div className="p-6 sm:p-10 lg:col-span-7 lg:p-12">
+          <div className="mx-auto max-w-lg">
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Create your account
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"
+              >
+                Sign in
+              </Link>
+            </p>
+
+            {authError && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              >
+                <FiAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
+              {/* Name + Email Row */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="reg-name"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Full name
+                  </label>
+                  <div className="relative">
+                    <FiUser className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="reg-name"
+                      type="text"
+                      placeholder="Alex Morgan"
+                      {...register("displayName", { required: "Name is required" })}
+                      className={inputClass}
+                    />
+                  </div>
+                  {errors.displayName && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {errors.displayName.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-email"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <FiMail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="reg-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      {...register("email", { required: "Email is required" })}
+                      className={inputClass}
+                    />
+                  </div>
+                  {errors.email && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Password + Confirm Row */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="reg-password"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <FiLock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="reg-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Min 6 chars"
+                      {...register("password", {
+                        required: "Password is required",
+                        minLength: { value: 6, message: "Minimum 6 characters" },
+                        maxLength: { value: 20, message: "Maximum 20 characters" },
+                        pattern: {
+                          value: /^(?=.*[A-Z])(?=.*[!@#$&*])(?=.*[0-9])(?=.*[a-z])/,
+                          message: "Use upper, lower, number & symbol",
+                        },
+                      })}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                      {showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {errors.password.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-confirm"
+                    className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Confirm password
+                  </label>
+                  <div className="relative">
+                    <FiLock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="reg-confirm"
+                      type={showConfirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="Re-enter password"
+                      {...register("confirmpassword", {
+                        required: "Please confirm password",
+                        validate: (val) =>
+                          val === passwordValue || "Passwords do not match",
+                      })}
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                      {showConfirmPassword ? (
+                        <FiEyeOff className="h-4 w-4" />
+                      ) : (
+                        <FiEye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                  {errors.confirmpassword && (
+                    <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {errors.confirmpassword.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Photo URL */}
+              <div>
+                <label
+                  htmlFor="reg-photo"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Profile photo URL
+                </label>
+                <div className="relative">
+                  <FiImage className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="reg-photo"
+                    type="url"
+                    placeholder="https://example.com/your-photo.jpg"
+                    {...register("photoUrl", { required: "Photo URL is required" })}
+                    className={inputClass}
+                  />
+                </div>
+                {errors.photoUrl && (
+                  <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {errors.photoUrl.message}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting ? "Creating account..." : "Create Account"}
+                {!submitting && <FiArrowRight className="h-4 w-4" />}
+              </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              <span>or continue with</span>
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            </div>
+
+            <SocialLogin />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default Register;

@@ -1,136 +1,185 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FcGoogle } from 'react-icons/fc';
-import SocialLogin from '../../shared/SocialLogin/SocialLogin';
-import useAuth from '../../Hooks/useAuth';
-import Swal from 'sweetalert2';
+import { useState } from "react";
+import { Helmet } from "react-helmet";
+import { useForm } from "react-hook-form";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { FiMail, FiLock, FiEye, FiEyeOff, FiAlertCircle, FiArrowRight } from "react-icons/fi";
+import SocialLogin from "../../shared/SocialLogin/SocialLogin";
+import useAuth from "../../Hooks/useAuth";
 
-const Register = () => {
-    const { signIn } = useAuth()
-    const { register, handleSubmit, reset, formState: { errors } } = useForm();
-    const [showPassword, setShowPassword] = useState(false);
+const Login = () => {
+  const { signIn } = useAuth();
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm();
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-    const location = useLocation()
-    const navigate = useNavigate()
-    const from = location.state?.from?.pathname || '/'
+  const location = useLocation();
+  const navigate = useNavigate();
+  const from = location.state?.from?.pathname || "/";
 
-    const onSubmit = data => {
-        signIn(data.email, data.password)
-            .then(result => {
-                const user = result.user;
-                console.log(user)
-                reset()  
-                navigate(from , {replace: true})
-            })
-            .catch(error => {
-                console.error(error.message)
-            })
+  const onSubmit = async (data) => {
+    setAuthError("");
+    setSubmitting(true);
+    try {
+      await signIn(data.email.trim(), data.password);
+      reset();
+      navigate(from, { replace: true });
+    } catch (error) {
+      const code = error?.code || "";
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        setAuthError("Invalid email or password. Please try again.");
+      } else if (code === "auth/too-many-requests") {
+        setAuthError("Too many failed attempts. Please wait a moment and try again.");
+      } else {
+        setAuthError(error?.message || "Failed to sign in. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
     }
+  };
 
+  return (
+    <section className="mx-auto flex min-h-[calc(100vh-140px)] max-w-6xl items-center px-4 py-12 sm:px-6 lg:px-8">
+      <Helmet>
+        <title>Capture Academy | Login</title>
+      </Helmet>
 
-    // toggle show password
-    const toggleShowPassword = () => {
-        setShowPassword(!showPassword);
-    };
-    return (
-        <div>
-            <section className="max-w-7xl mx-auto px-4 py-12">
-                {/* Component: Card with form */}
-                <form onSubmit={handleSubmit(onSubmit)} className="max-w-[415px] mx-auto overflow-hidden bg-white rounded shadow-md text-slate-500 shadow-slate-200 pb-10">
-                    {/* Body*/}
-                    <div className="p-6">
-                        <header className="mb-4 text-center">
-                            <h3 className="text-xl font-medium text-slate-700">Please Login</h3>
-                        </header>
-                        <div className="flex flex-col">
-
-                            <div className="relative my-6">
-                                <input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    {...register("email", { required: true })}
-                                    placeholder="your name"
-                                    className="relative w-full h-10 px-4 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b03"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your email
-                                </label>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your email address</span>
-                                </small>
-
-                            </div>
-                            {/* Input field */}
-                            <div className="relative my-6">
-                                <input
-                                    id="password"
-                                    type={showPassword ? "text" : "password"}
-                                    name="password"
-                                    {...register("password", {
-                                        required: true,
-                                        maxLength: 20,
-                                        minLength: 6,
-                                        pattern: /^(?=.*[A-Z])(?=.*[!@#$&*])(?=.*[0-9])(?=.*[a-z])/
-
-                                    })}
-
-                                    placeholder="your password"
-                                    className="relative w-full h-10 px-4 pr-12 text-sm placeholder-transparent transition-all border rounded outline-none peer border-slate-200 text-slate-500 autofill:bg-white invalid:border-pink-500 invalid:text-pink-500 focus:border-green-500 focus:outline-none invalid:focus:border-pink-500 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
-                                />
-                                <label
-                                    htmlFor="id-b13"
-                                    className="absolute left-2 -top-2 z-[1] px-2 text-xs text-slate-400 transition-all before:absolute before:top-0 before:left-0 before:z-[-1] before:block before:h-full before:w-full before:bg-white before:transition-all peer-placeholder-shown:top-2.5 peer-placeholder-shown:text-sm peer-required:after:text-pink-500 peer-required:after:content-['\00a0*'] peer-invalid:text-pink-500 peer-focus:-top-2 peer-focus:text-xs peer-focus:text-green-500 peer-invalid:peer-focus:text-pink-500 peer-disabled:cursor-not-allowed peer-disabled:text-slate-400 peer-disabled:before:bg-transparent"
-                                >
-                                    Your password
-                                </label>
-                                <svg
-                                    onClick={toggleShowPassword}
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="absolute top-2.5 right-4 h-5 w-5 stroke-slate-400 cursor-pointer peer-disabled:cursor-not-allowed"
-                                    fill={showPassword ? "none" : "currentColor"}
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth="1.5"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-                                    />
-                                </svg>
-                                <small className="absolute flex justify-between w-full px-4 py-1 text-xs transition text-slate-400 peer-invalid:text-pink-500">
-                                    <span>Type your password</span>
-                                </small>
-
-                            </div>
-                        </div>
-                    </div>
-                    {/* Action base sized basic button */}
-                    <div className="flex justify-end p-6 -mt-5">
-                        <button
-                            type="submit"
-                            className="btn border-0 inline-flex items-center justify-center w-full h-10 gap-2 px-5 text-sm font-medium tracking-wide text-white transition duration-300 rounded focus-visible:outline-none whitespace-nowrap bg-green-600 disabled:cursor-not-allowed disabled:border hover:bg-green-600"
-                        >
-                            <span>Login</span>
-                        </button>
-                    </div>
-                    <div className="-mt-1 text-center text-md transition text-slate-400 peer-invalid:text-pink-500">
-                        Don't have an account?
-                        <Link className="ml-1 text-green-500 font-semibold" to="/register">
-                            Register
-                        </Link>
-                    </div>
-                    <SocialLogin></SocialLogin>
-                </form>
-                {/* End Card with form */}
-            </section>
+      <div className="grid w-full grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900/90 dark:shadow-black/40 lg:grid-cols-12">
+        {/* Left Visual Panel */}
+        <div className="relative hidden lg:col-span-6 lg:block">
+          <img
+            src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80"
+            alt="Mountain landscape hit by golden sunlight"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
+          <div className="absolute inset-x-0 bottom-0 p-10 text-white">
+            <span className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300 backdrop-blur-sm">
+              Welcome Back
+            </span>
+            <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight">
+              Continue sharpening your creative eye.
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">
+              Access your enrolled workshops, track payments, and connect with mentors from one unified workspace.
+            </p>
+          </div>
         </div>
-    );
+
+        {/* Right Form Panel */}
+        <div className="p-6 sm:p-10 lg:col-span-6 lg:p-12">
+          <div className="mx-auto max-w-md">
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              Sign in to your account
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              New to Capture Academy?{" "}
+              <Link
+                to="/register"
+                className="font-semibold text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"
+              >
+                Create an account
+              </Link>
+            </p>
+
+            {authError && (
+              <div
+                role="alert"
+                className="mt-6 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              >
+                <FiAlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-5" noValidate>
+              {/* Email */}
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Email address
+                </label>
+                <div className="relative">
+                  <FiMail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    {...register("email", { required: "Email is required" })}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900"
+                  />
+                </div>
+                {errors.email && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Password */}
+              <div>
+                <label
+                  htmlFor="login-password"
+                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <FiLock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    {...register("password", { required: "Password is required" })}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    {showPassword ? <FiEyeOff className="h-4 w-4" /> : <FiEye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting ? "Signing in..." : "Sign in"}
+                {!submitting && <FiArrowRight className="h-4 w-4" />}
+              </button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+              <span>or continue with</span>
+              <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
+            </div>
+
+            <SocialLogin />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
-export default Register;
+export default Login;

@@ -1,20 +1,25 @@
-import React from 'react';
-import useData from '../../Hooks/useData';
-import InstructorCards from '../Home/PopularInstructor/InstructorCards';
-import SectionTitle from '../../components/SectionTitle';
+import { Helmet } from "react-helmet";
+import InstructorCards from "../Home/PopularInstructor/InstructorCards";
+import SectionTitle from "../../components/SectionTitle";
 
 const Instructor = () => {
-    const [data] = useData()
-    return (
-        <>
-            <SectionTitle image={"https://th.bing.com/th/id/R.e35baf115b9d9251841372b8768c3594?rik=HJCjZuIzYh58QA&pid=ImgRaw&r=0"} title={"Meet Our Expert Instructors"} subtitle={"Experience the Art of Photography with Our Passionate Mentors"}></SectionTitle>
+  return (
+    <>
+      <Helmet>
+        <title>Capture Academy | Expert Instructors</title>
+      </Helmet>
 
-            <div className='w-5/6 mx-auto py-20'>
+      <SectionTitle
+        image="https://images.unsplash.com/photo-1570993492859-376b5c3f00da?auto=format&fit=crop&w=1800&q=80"
+        title="Meet Our Expert Instructors"
+        subtitle="Experience the Art of Photography with Our Passionate Mentors"
+      />
 
-                <InstructorCards></InstructorCards>
-            </div>
-        </>
-    );
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <InstructorCards />
+      </section>
+    </>
+  );
 };
 
 export default Instructor;

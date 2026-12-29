@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import Swal from "sweetalert2";
 import {
   FiSearch,
   FiUsers,
-  FiUser,
   FiCheck,
   FiBookOpen,
   FiAlertCircle,
   FiRefreshCw,
   FiShoppingBag,
+  FiX,
 } from "react-icons/fi";
 import useData from "../../Hooks/useData";
 import useAxiosSecure from "../../Hooks/useAxiosSecure";
@@ -18,10 +19,67 @@ import useAuth from "../../Hooks/useAuth";
 import useAdmin from "../../Hooks/useAdmin";
 import useInstructor from "../../Hooks/useInstructor";
 import SectionTitle from "../../components/SectionTitle";
+import {
+  buildMediaMaps,
+  getEnrolledCount,
+  resolveClassPhoto,
+  resolveInstructorPhoto,
+} from "../../utils/modernMedia";
+
+const ClassThumbnail = ({ src, alt, isFull }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+        <FiBookOpen className="h-9 w-9" />
+        <span className="text-xs font-medium">No preview image</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className={`h-full w-full object-cover object-center transition-transform duration-500 ease-out ${
+        isFull ? "grayscale-[35%]" : "group-hover:scale-105"
+      }`}
+    />
+  );
+};
+
+const MiniAvatar = ({ src, name }) => {
+  const [failed, setFailed] = useState(false);
+  const initial = (name || "I").trim().charAt(0).toUpperCase();
+
+  if (!src || failed) {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800">
+        {initial}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={name || "Instructor"}
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="h-9 w-9 shrink-0 rounded-full object-cover object-top ring-2 ring-slate-100 dark:ring-slate-800"
+    />
+  );
+};
 
 const AllClasses = () => {
-  const [data = [], isLoading, refetch, isError] = useData();
+  const [data = [], isLoading, refetch, isError, error] = useData();
   const [axiosSecure] = useAxiosSecure();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const [isAdmin] = useAdmin();
   const [isInstructor] = useInstructor();
@@ -34,11 +92,24 @@ const AllClasses = () => {
   const [selectingId, setSelectingId] = useState(null);
 
   const isPrivilegedRole = Boolean(user && (isAdmin || isInstructor));
+  const hasActiveFilters = Boolean(search.trim() || onlyAvailable || sortBy !== "default");
+
+  // Built from full unfiltered dataset so search/sort never swaps or repeats photos
+  const mediaMaps = useMemo(() => buildMediaMaps(data), [data]);
+
+  const clearFilters = () => {
+    setSearch("");
+    setSortBy("default");
+    setOnlyAvailable(false);
+  };
 
   const approvedClasses = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = Array.isArray(data)
-      ? data.filter((item) => item.class_status === "approved")
+      ? data.filter(
+          (item) =>
+            String(item?.class_status || "").trim().toLowerCase() === "approved"
+        )
       : [];
 
     if (onlyAvailable) {
@@ -57,6 +128,8 @@ const AllClasses = () => {
       list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
     } else if (sortBy === "price-desc") {
       list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sortBy === "popular") {
+      list = [...list].sort((a, b) => getEnrolledCount(b) - getEnrolledCount(a));
     } else if (sortBy === "seats-desc") {
       list = [...list].sort(
         (a, b) => Number(b.available_seats) - Number(a.available_seats)
@@ -74,7 +147,7 @@ const AllClasses = () => {
     };
   };
 
-  const handleSelectClass = async (cls) => {
+  const handleSelectClass = async (cls, resolvedImage) => {
     const theme = getSwalTheme();
 
     if (!user?.email) {
@@ -98,13 +171,15 @@ const AllClasses = () => {
       const payload = {
         userEmail: user.email,
         class_name: cls.class_name,
-        class_image: cls.class_image,
+        class_image: resolvedImage,
         instructor_name: cls.instructor_name,
         price: cls.price,
       };
 
       const res = await axiosSecure.post("/select-class", payload);
       if (res.data?.insertedId) {
+        queryClient.invalidateQueries({ queryKey: ["selectClass"] });
+
         const result = await Swal.fire({
           ...theme,
           icon: "success",
@@ -146,7 +221,7 @@ const AllClasses = () => {
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         {/* Filter Toolbar */}
-        <div className="mb-10 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mb-10 flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-md">
             <FiSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -154,7 +229,7 @@ const AllClasses = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by class name or instructor..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50 dark:focus:bg-slate-950"
             />
           </div>
 
@@ -164,11 +239,13 @@ const AllClasses = () => {
               onClick={() => setOnlyAvailable((prev) => !prev)}
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
                 onlyAvailable
-                  ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
               }`}
             >
-              <FiCheck className={`h-3.5 w-3.5 ${onlyAvailable ? "opacity-100" : "opacity-40"}`} />
+              <FiCheck
+                className={`h-3.5 w-3.5 ${onlyAvailable ? "opacity-100" : "opacity-40"}`}
+              />
               Available only
             </button>
 
@@ -179,12 +256,24 @@ const AllClasses = () => {
               className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             >
               <option value="default">Sort: Featured</option>
+              <option value="popular">Most Popular</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
               <option value="seats-desc">Most Seats Left</option>
             </select>
 
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400"
+              >
+                <FiX className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            )}
+
+            <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-400">
               {approvedClasses.length} class{approvedClasses.length === 1 ? "" : "es"}
             </span>
           </div>
@@ -196,142 +285,177 @@ const AllClasses = () => {
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="aspect-video w-full animate-pulse bg-slate-200 dark:bg-slate-800" />
-                <div className="space-y-3 p-5">
-                  <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
-                  <div className="h-4 w-1/2 animate-pulse rounded bg-slate-100 dark:bg-slate-800/70" />
+                <div className="aspect-[16/10] w-full animate-pulse bg-slate-200 dark:bg-slate-800" />
+                <div className="space-y-4 p-5">
+                  <div className="h-5 w-3/4 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
+                    <div className="h-4 w-1/2 animate-pulse rounded-md bg-slate-200 dark:bg-slate-800" />
+                  </div>
                   <div className="h-10 w-full animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />
                 </div>
               </div>
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200/80 bg-white px-6 py-20 text-center dark:border-slate-800 dark:bg-slate-900/70">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white px-6 py-20 text-center dark:border-rose-500/30 dark:bg-slate-900">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
               <FiAlertCircle className="h-7 w-7" />
             </span>
-            <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
+            <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-50">
               Failed to load classes
             </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Please check your connection and try again.
+            <p className="mt-1 max-w-md text-sm text-slate-600 dark:text-slate-400">
+              {error?.message || "Please check your connection and try again."}
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
             >
               <FiRefreshCw className="h-4 w-4" />
               Retry
             </button>
           </div>
         ) : approvedClasses.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200/80 bg-white px-6 py-20 text-center dark:border-slate-800 dark:bg-slate-900/70">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-20 text-center dark:border-slate-800 dark:bg-slate-900">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
               <FiBookOpen className="h-7 w-7" />
             </span>
-            <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
+            <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-slate-50">
               No matching classes found
             </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Try adjusting your search or clearing the filter.
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              Try adjusting your search or clearing the active filters.
             </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500"
+              >
+                <FiX className="h-4 w-4" />
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
-            {approvedClasses.map((item) => {
+            {approvedClasses.map((item, idx) => {
               const seats = Number(item.available_seats) || 0;
+              const enrolled = getEnrolledCount(item);
               const isFull = seats <= 0;
+              const isLow = seats > 0 && seats <= 5;
               const disabled = isFull || isPrivilegedRole || selectingId === item._id;
+
+              const coverPhoto = resolveClassPhoto(item, mediaMaps, idx);
+              const instructorPhoto = resolveInstructorPhoto(item, mediaMaps, idx);
+
+              const seatDotClass = isFull
+                ? "bg-rose-400"
+                : isLow
+                  ? "bg-amber-400"
+                  : "bg-emerald-400";
 
               return (
                 <article
                   key={item._id}
-                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border shadow-sm transition-all duration-300 ${
+                  className={`group flex h-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-300 dark:bg-slate-900 ${
                     isFull
-                      ? "border-rose-200/80 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-950/20"
-                      : "border-slate-200/80 bg-white hover:-translate-y-1.5 hover:border-emerald-400/60 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-slate-800 dark:bg-slate-900/85 dark:hover:border-emerald-500/40"
+                      ? "border-rose-200 dark:border-rose-500/40"
+                      : "border-slate-200 hover:-translate-y-1.5 hover:border-emerald-400 hover:shadow-xl hover:shadow-slate-900/10 dark:border-slate-800 dark:hover:border-emerald-500/60 dark:hover:shadow-black/40"
                   }`}
                 >
-                  {/* Thumbnail */}
-                  <div className="relative aspect-video overflow-hidden bg-slate-100 dark:bg-slate-800">
-                    {item.class_image ? (
-                      <img
-                        src={item.class_image}
-                        alt={item.class_name || "Class thumbnail"}
-                        loading="lazy"
-                        decoding="async"
-                        className={`h-full w-full object-cover object-center transition-transform duration-500 ${
-                          isFull ? "grayscale-[35%]" : "group-hover:scale-105"
-                        }`}
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-slate-400">
-                        <FiBookOpen className="h-8 w-8" />
-                      </div>
-                    )}
+                  {/* Cover Media */}
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <ClassThumbnail
+                      src={coverPhoto}
+                      alt={item.class_name || "Class thumbnail"}
+                      isFull={isFull}
+                    />
 
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent"
                     />
 
-                    <span className="absolute right-3 top-3 rounded-full bg-emerald-600/95 px-3.5 py-1 text-xs font-bold text-white shadow-md backdrop-blur-sm">
+                    <span className="absolute right-3 top-3 rounded-full bg-white px-3.5 py-1 text-xs font-extrabold tabular-nums tracking-tight text-slate-900 shadow-md ring-1 ring-slate-900/5 dark:bg-slate-950 dark:text-emerald-400 dark:ring-emerald-500/30">
                       ${Number(item.price || 0).toFixed(2)}
                     </span>
 
-                    <span
-                      className={`absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md ${
-                        isFull
-                          ? "bg-rose-600/90 text-white"
-                          : "bg-slate-950/70 text-white"
-                      }`}
-                    >
-                      <FiUsers className="h-3.5 w-3.5" />
-                      {isFull ? "Sold Out" : `${seats} seats left`}
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
+                      <span className={`h-2 w-2 rounded-full ${seatDotClass}`} />
+                      {isFull
+                        ? "Sold Out"
+                        : isLow
+                          ? `Only ${seats} left`
+                          : `${seats} seats left`}
                     </span>
                   </div>
 
-                  {/* Body */}
-                  <div className="flex flex-1 flex-col justify-between p-5">
+                  {/* Solid Theme-Locked Card Body */}
+                  <div className="flex flex-1 flex-col justify-between bg-white p-5 dark:bg-slate-900">
                     <div>
-                      <h3 className="line-clamp-1 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                      <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-slate-50 dark:group-hover:text-emerald-400">
                         {item.class_name}
                       </h3>
-                      <p className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                        <FiUser className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="truncate">{item.instructor_name}</span>
-                      </p>
+
+                      <div className="mt-4 flex items-center gap-3">
+                        <MiniAvatar
+                          src={instructorPhoto}
+                          name={item.instructor_name}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Instructor
+                          </p>
+                          <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            {item.instructor_name || "Capture Mentor"}
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => handleSelectClass(item)}
-                      className={`mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
-                        disabled
-                          ? "cursor-not-allowed bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                          : "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-500"
-                      }`}
-                    >
-                      {selectingId === item._id ? (
-                        <>
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                          Adding...
-                        </>
-                      ) : isFull ? (
-                        "Class Full"
-                      ) : isPrivilegedRole ? (
-                        isAdmin ? "Admin View Only" : "Instructor View Only"
-                      ) : (
-                        <>
-                          <FiShoppingBag className="h-4 w-4" />
-                          Select Class
-                        </>
-                      )}
-                    </button>
+                    <div className="mt-5 space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div className="flex items-center justify-between text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300">
+                        <span className="inline-flex items-center gap-1.5">
+                          <FiUsers className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          {enrolled.toLocaleString()} students
+                        </span>
+                        <span className="text-slate-500 dark:text-slate-400">
+                          {isFull ? "Waitlist only" : `${seats} available`}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => handleSelectClass(item, coverPhoto)}
+                        className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
+                          disabled
+                            ? "cursor-not-allowed bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                            : "bg-slate-900 text-white hover:bg-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+                        }`}
+                      >
+                        {selectingId === item._id ? (
+                          <>
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
+                            Adding...
+                          </>
+                        ) : isFull ? (
+                          "Class Full"
+                        ) : isPrivilegedRole ? (
+                          isAdmin ? "Admin View Only" : "Instructor View Only"
+                        ) : (
+                          <>
+                            <FiShoppingBag className="h-4 w-4" />
+                            Select Class
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

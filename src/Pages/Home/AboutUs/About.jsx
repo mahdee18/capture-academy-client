@@ -1,77 +1,81 @@
-import React from 'react';
-import { Fade } from 'react-awesome-reveal';
+import { Fade } from "react-awesome-reveal";
+import { Link } from "react-router-dom";
+import { FiZap, FiArrowRight, FiCheckCircle } from "react-icons/fi";
+
+const HIGHLIGHTS = [
+  "Project-based curriculum reviewed by senior mentors",
+  "Dedicated feedback for every lighting & editing stage",
+  "Recognized completion certificates for your portfolio",
+];
 
 const About = () => {
   return (
-    <section className="w-full py-10 bg-gray-100 sm:py-16 lg:py-24 max-w-screen-2xl mx-auto ">
-      <div className="px-4 mx-auto sm:px-6 lg:px-8 max-w-7xl">
-        <div className="grid items-center grid-cols-1 gap-y-8 lg:grid-cols-2 gap-x-16 xl:gap-x-24">
-          <div className="relative mb-12">
-            <Fade direction='left' triggerOnce >
-              <img
-                className="w-full rounded-md"
-                src="https://cdn.rareblocks.xyz/collection/celebration/images/content/1/team-work.jpg"
-                alt=""
-              />
-            </Fade>
-            <Fade direction='right' triggerOnce>
-              <div className="absolute w-full max-w-xs px-4 -translate-x-1/2 sm:px-0 sm:max-w-sm left-1/2 -bottom-12">
-                <div className="overflow-hidden bg-white rounded">
-                  <div className="px-10 py-6">
-                    <div className="flex items-center">
-                      <p className="flex-shrink-0 text-3xl font-bold text-green-600 sm:text-4xl">
-                        99%
-                      </p>
-                      <p className="pl-6 text-sm font-medium text-black sm:text-lg">
-                        High Ratio Succesfull <br />
-                        Students
-                      </p>
-                    </div>
-                  </div>
+    <section className="border-y border-slate-200/70 bg-white py-16 dark:border-slate-800/80 dark:bg-slate-900/40 sm:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-20">
+          {/* Image Column */}
+          <Fade direction="left" triggerOnce>
+            <div className="relative pb-10 sm:pb-8">
+              <div className="overflow-hidden rounded-3xl border border-slate-200/80 shadow-2xl shadow-slate-900/10 dark:border-slate-700/70 dark:shadow-black/40">
+                <img
+                  src="https://images.unsplash.com/photo-1620206299258-ac415ce0f7d3?auto=format&fit=crop&w=1200&q=80"
+                  alt="Creative workshop session at Capture Academy"
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/3] w-full object-cover object-center"
+                />
+              </div>
+
+              {/* Floating Stat Card */}
+              <div className="absolute bottom-0 left-4 right-4 sm:left-6 sm:right-auto sm:w-80">
+                <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-xl backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/95">
+                  <span className="bg-gradient-to-br from-emerald-600 to-teal-500 bg-clip-text text-4xl font-extrabold text-transparent dark:from-emerald-400 dark:to-teal-300">
+                    99%
+                  </span>
+                  <p className="text-sm font-medium leading-snug text-slate-700 dark:text-slate-200">
+                    Student satisfaction & portfolio completion rate
+                  </p>
                 </div>
               </div>
-            </Fade>
+            </div>
+          </Fade>
 
-
-          </div>
-
-          <Fade direction='right' triggerOnce>
+          {/* Copy Column */}
+          <Fade direction="right" triggerOnce>
             <div>
-              <div className="flex items-center justify-center w-16 h-16 bg-white rounded-full">
-                <svg
-                  className="w-8 h-8 text-green-400"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.5"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <FiZap className="h-6 w-6" />
               </div>
-              <h2 className=" mt-10 text-xl font-bold leading-tight  lg:leading-tight text-green-500">
+
+              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
                 About Us
-              </h2>
-              <h2 className=" text-3xl font-bold leading-tight text-black sm:text-4xl lg:text-5xl lg:leading-tight">
-                Build a perfect Career with Us.
-              </h2>
-              <p className="mt-6 text-lg leading-relaxed text-gray-600">
-                Welcome to Capture Academy! We are a premier institution dedicated to nurturing creative minds and empowering aspiring photographers. Our experienced instructors and comprehensive curriculum provide the perfect platform for you to develop your skills and unleash your artistic vision. Join us and embark on an incredible journey of self-discovery through the lens.
               </p>
-              .
-              <a
-                href="#"
-                title=""
-                className="inline-flex items-center justify-center px-10 py-4 text-base font-semibold text-white transition-all duration-200 rounded-md mt-9 bg-gradient-to-r from-green-600 to-green-500 hover:opacity-80 focus:opacity-80"
-                role="button"
+              <h2 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
+                Build a standout creative career with us.
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
+                Capture Academy nurtures creative minds and empowers aspiring photographers. Our seasoned instructors and structured curriculum give you the clarity and tools to turn your artistic vision into professional work.
+              </p>
+
+              <ul className="mt-6 space-y-3">
+                {HIGHLIGHTS.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                to="/allclasses"
+                className="mt-9 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95"
               >
-                {" "}
-                Explore more{" "}
-              </a>
+                Explore Programs
+                <FiArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </Fade>
         </div>

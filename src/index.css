@@ -21,3 +21,22 @@
   color: #16a34a;
   font-weight: 600;
 }
+
+/* Custom Swiper pagination dots */
+.hero-swiper .swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  background: rgba(100, 116, 139, 0.45);
+  opacity: 1;
+  transition: all 0.25s ease;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+  width: 28px;
+  border-radius: 9999px;
+  background: #10b981;
+}
+
+.hero-swiper .swiper-pagination {
+  bottom: 20px !important;
+}

@@ -1,43 +1,54 @@
-import React from 'react';
-import { Fade } from 'react-awesome-reveal';
-import { AiOutlineMail, AiOutlineUserAdd } from 'react-icons/ai';
-import { MdOutlineHeadsetMic } from 'react-icons/md';
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom";
+import { FiMail, FiHeadphones, FiUserPlus, FiArrowUpRight } from "react-icons/fi";
 
+const CTA_ITEMS = [
+  {
+    title: "Explore Classes",
+    description: "Find the ideal track and pricing for your creative goals.",
+    to: "/allclasses",
+    icon: FiMail,
+  },
+  {
+    title: "Meet Our Mentors",
+    description: "Not sure where to start? Discover our expert instructors.",
+    to: "/instructor",
+    icon: FiHeadphones,
+  },
+  {
+    title: "Join Today",
+    description: "Create your account and start building your portfolio.",
+    to: "/register",
+    icon: FiUserPlus,
+  },
+];
 
 const CallToAction = () => {
-    return (
-        <div className='bg-green-500 my-5 p-6 md:p-14 grid md:grid-cols-3 space-y-5'>
-            <Fade direction='left' triggerOnce>
-                <div className='text-white md:space-y-3 border md:border-none p-4 hover:text-black'>
-                    <AiOutlineMail className='text-5xl'></AiOutlineMail>
-                    <Link>
-                        <h1 className='text-2xl md:text-4xl font-semibold'>Get Quote</h1>
-                    </Link>
-                    <p>Find the price of your ideal course</p>
-                </div>
-            </Fade>
-            <Fade direction='up' triggerOnce>
-                <div className='text-white space-y-3 border md:border-none p-4 hover:text-black'>
-                    <MdOutlineHeadsetMic className='text-5xl'></MdOutlineHeadsetMic>
-                    <Link>
-                        <h1 className='text-2xl md:text-4xl font-semibold'>Ask a question</h1>
-                    </Link>
-                    <p>Not sure what you need? Ask our Advisors</p>
-                </div>
-            </Fade>
-
-            <Fade direction='right' triggerOnce>
-            <div className='text-white space-y-3 border md:border-none p-4 hover:text-black'>
-                <AiOutlineUserAdd className='text-5xl'></AiOutlineUserAdd>
-                <Link>
-                    <h1 className='text-2xl md:text-4xl font-semibold'>Join today</h1>
-                </Link>
-                <p>ing Up Now for a Free 30 Day Tria</p>
+  return (
+    <section className="relative overflow-hidden bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 dark:from-emerald-900 dark:via-emerald-800 dark:to-teal-900">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
+        {CTA_ITEMS.map(({ title, description, to, icon: Icon }) => (
+          <Link
+            key={title}
+            to={to}
+            className="group flex flex-col justify-between gap-4 p-8 text-white transition-colors duration-200 hover:bg-black/10 sm:p-10"
+          >
+            <div className="flex items-center justify-between">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-sm transition-transform duration-200 group-hover:scale-110">
+                <Icon className="h-6 w-6" />
+              </span>
+              <FiArrowUpRight className="h-5 w-5 text-white/70 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
             </div>
-            </Fade>
-        </div>
-    );
+            <div>
+              <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
+                {title}
+              </h3>
+              <p className="mt-1.5 text-sm text-emerald-50/90">{description}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 };
 
 export default CallToAction;

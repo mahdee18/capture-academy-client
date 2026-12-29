@@ -10,27 +10,35 @@ import ParralaxBanner from "../ParralaxBanner/ParralaxBanner";
 import NewsLetter from "../Newsletter/NewsLetter";
 
 const Home = () => {
-    return (
-        <div>
-            <SwiperSlider></SwiperSlider>
-            <Helmet>
-                <title>Capture Academy | Home</title>
-            </Helmet>
-            <div className="max-w-6xl mx-auto">
+  return (
+    <div className="overflow-x-clip">
+      <Helmet>
+        <title>Capture Academy | Master Photography</title>
+      </Helmet>
 
-            <PopularClasses></PopularClasses>
-            </div>
-            <ParralaxBanner></ParralaxBanner>
-            <div className="max-w-6xl mx-auto">
-            <PopularInstructor></PopularInstructor>
-            <Facilities></Facilities>
-            <NewsLetter></NewsLetter>
-            <About></About>
-            <Testimonial></Testimonial>
-            </div>
-            <CallToAction></CallToAction>
-        </div>
-    );
+      <SwiperSlider />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <PopularClasses />
+      </div>
+
+      <ParralaxBanner />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <PopularInstructor />
+        <Facilities />
+      </div>
+
+      <About />
+
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Testimonial />
+        <NewsLetter />
+      </div>
+
+      <CallToAction />
+    </div>
+  );
 };
 
 export default Home;

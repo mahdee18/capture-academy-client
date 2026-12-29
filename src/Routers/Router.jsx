@@ -1,103 +1,127 @@
-import {
-  createBrowserRouter,
-} from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Main from "../Layouts/Main";
-import Home from "../Pages/Home/Home/Home";
-import NotFoundPage from "../Pages/NotFoundPage/NotFoundPage";
-import Register from "../Pages/Registrater/Register";
-import Login from "../Pages/Login/Login";
-import Instructor from "../Pages/Instructor/Instructor";
-import PrivateRoute from "./PrivateRoute";
 import Dashboard from "../Layouts/Dashboard";
-import ManageUser from "../Pages/Dashboard/ManageUser/ManageUser";
-import ManageClasses from "../Pages/Dashboard/ManageClasses/ManageClasses";
-import AdminHome from "../Pages/Dashboard/AdminHome/AdminHome";
-import AllClasses from "../Pages/AllClasses/AllClasses";
-import AddClass from "../Pages/Dashboard/AddClass/AddClass";
-import MyClasses from "../Pages/Dashboard/MyClasses/MyClasses";
-import EnrolledClass from "../Pages/Dashboard/EnrolledClass/EnrolledClass";
-import SelectClass from "../Pages/Dashboard/SelectClass/SelectClass";
-import Feedback from "../Pages/Dashboard/ManageClasses/feedback";
-import Payment from "../Pages/Dashboard/Payment/Payment";
-import PymentHistory from "../Pages/Dashboard/PaymentHistory/PymentHistory";
+import NotFoundPage from "../Pages/NotFoundPage/NotFoundPage";
+import PrivateRoute from "./PrivateRoute";
 import InstructorRoute from "./InstructorRoute";
 import AdminRoute from "./AdminRoute";
+import LoadingScreen from "../components/LoadingScreen/LoadingScreen";
+import useAuth from "../Hooks/useAuth";
+import useAdmin from "../Hooks/useAdmin";
+import useInstructor from "../Hooks/useInstructor";
 
+// Lazy-loaded pages for optimal initial bundle size
+const Home = lazy(() => import("../Pages/Home/Home/Home"));
+const Instructor = lazy(() => import("../Pages/Instructor/Instructor"));
+const AllClasses = lazy(() => import("../Pages/AllClasses/AllClasses"));
+const Register = lazy(() => import("../Pages/Registrater/Register"));
+const Login = lazy(() => import("../Pages/Login/Login"));
+
+// Lazy-loaded dashboard pages
+const AdminHome = lazy(() => import("../Pages/Dashboard/AdminHome/AdminHome"));
+const ManageUser = lazy(() => import("../Pages/Dashboard/ManageUser/ManageUser"));
+const ManageClasses = lazy(() => import("../Pages/Dashboard/ManageClasses/ManageClasses"));
+const Feedback = lazy(() => import("../Pages/Dashboard/ManageClasses/feedback"));
+const AddClass = lazy(() => import("../Pages/Dashboard/AddClass/AddClass"));
+const MyClasses = lazy(() => import("../Pages/Dashboard/MyClasses/MyClasses"));
+const EnrolledClass = lazy(() => import("../Pages/Dashboard/EnrolledClass/EnrolledClass"));
+const SelectClass = lazy(() => import("../Pages/Dashboard/SelectClass/SelectClass"));
+const Payment = lazy(() => import("../Pages/Dashboard/Payment/Payment"));
+const PymentHistory = lazy(() => import("../Pages/Dashboard/PaymentHistory/PymentHistory"));
+
+const withSuspense = (Component) => (
+  <Suspense fallback={<LoadingScreen />}>
+    <Component />
+  </Suspense>
+);
+
+// Smart redirect so each role lands on its own dashboard home
+const DashboardIndex = () => {
+  const { user, loading } = useAuth();
+  const [isAdmin, isAdminLoading] = useAdmin();
+  const [isInstructor, isInstructorLoading] = useInstructor();
+
+  if (loading || (user?.email && (isAdminLoading || isInstructorLoading))) {
+    return <LoadingScreen label="Loading your workspace..." />;
+  }
+
+  if (isAdmin) {
+    return withSuspense(AdminHome);
+  }
+  if (isInstructor) {
+    return <Navigate to="/dashboard/my-class" replace />;
+  }
+  return <Navigate to="/dashboard/enrolled-class" replace />;
+};
 
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <Main></Main>,
-    errorElement: <NotFoundPage></NotFoundPage>,
+    element: <Main />,
+    errorElement: <NotFoundPage />,
     children: [
-      {
-        path: '/',
-        element: <Home></Home>
-      },
-      {
-        path: '/instructor',
-        element: <Instructor></Instructor>
-      },
-      {
-        path: '/allclasses',
-        element: <AllClasses></AllClasses>
-      },
-      {
-        path: '/register',
-        element: <Register></Register>
-      },
-      {
-        path: '/login',
-        element: <Login></Login>
-      },
-    ]
+      { index: true, element: withSuspense(Home) },
+      { path: "instructor", element: withSuspense(Instructor) },
+      { path: "allclasses", element: withSuspense(AllClasses) },
+      { path: "register", element: withSuspense(Register) },
+      { path: "login", element: withSuspense(Login) },
+    ],
   },
   {
-    path: '/dashboard',
-    element: <PrivateRoute><Dashboard></Dashboard></PrivateRoute>,
+    path: "/dashboard",
+    element: (
+      <PrivateRoute>
+        <Dashboard />
+      </PrivateRoute>
+    ),
+    errorElement: <NotFoundPage />,
     children: [
-      // Admin Route
+      { index: true, element: <DashboardIndex /> },
+
+      // Admin Routes
       {
-        path: 'manage-user',
-        element: <AdminRoute><ManageUser></ManageUser></AdminRoute>,
+        path: "manage-user",
+        element: <AdminRoute>{withSuspense(ManageUser)}</AdminRoute>,
       },
       {
-        path: 'manage-class',
-        element: <AdminRoute><ManageClasses></ManageClasses></AdminRoute>
+        path: "manage-class",
+        element: <AdminRoute>{withSuspense(ManageClasses)}</AdminRoute>,
       },
       {
-        path: 'feedback',
-        element: <AdminRoute><Feedback></Feedback></AdminRoute>
+        path: "feedback",
+        element: <AdminRoute>{withSuspense(Feedback)}</AdminRoute>,
       },
-      // Instructor Route
+
+      // Instructor Routes
       {
-        path: 'add-class',
-        element: <InstructorRoute><AddClass></AddClass></InstructorRoute>
-      },
-      {
-        path: 'my-class',
-        element: <InstructorRoute><MyClasses></MyClasses></InstructorRoute>
-      },
-      // Student Route
-      {
-        path: 'enrolled-class',
-        element: <EnrolledClass></EnrolledClass>,
-        loader: () => fetch('https://capture-academy-server-eta.vercel.app/enrolled-class')
+        path: "add-class",
+        element: <InstructorRoute>{withSuspense(AddClass)}</InstructorRoute>,
       },
       {
-        path: 'payment-history',
-        element: <PymentHistory></PymentHistory>,
-        loader: () => fetch('https://capture-academy-server-eta.vercel.app/enrolled-class')
+        path: "my-class",
+        element: <InstructorRoute>{withSuspense(MyClasses)}</InstructorRoute>,
+      },
+
+      // Student Routes (data fetched via TanStack Query inside components)
+      {
+        path: "enrolled-class",
+        element: withSuspense(EnrolledClass),
       },
       {
-        path: 'selected-class',
-        element: <SelectClass></SelectClass>
+        path: "payment-history",
+        element: withSuspense(PymentHistory),
+      },
+      {
+        path: "selected-class",
+        element: withSuspense(SelectClass),
       },
       {
         path: "payment",
-        element: <Payment></Payment>
-      }
-    ]
-  }
+        element: withSuspense(Payment),
+      },
+    ],
+  },
 ]);
+
 export default router;

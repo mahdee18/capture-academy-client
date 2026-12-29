@@ -1,20 +1,25 @@
-import React from 'react';
-import useAuth from './useAuth';
-import useAxiosSecure from './useAxiosSecure';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
+import useAuth from "./useAuth";
+import useAxiosSecure from "./useAxiosSecure";
 
 const useSelectedClass = () => {
-    const [axiosSecure] = useAxiosSecure();
-    const { user } = useAuth();
+  const [axiosSecure] = useAxiosSecure();
+  const { user, loading } = useAuth();
 
-    const { data: selectClass = [], refetch } = useQuery({
-        queryKey: ['selectClass', user?.email],
-        queryFn: async () => {
-            const res = await axiosSecure(`/select-class?email=${user?.email}`)
-            return res.data;
-        }
-    })
-    return [selectClass, refetch]
+  const {
+    data: selectClass = [],
+    refetch,
+    isLoading,
+  } = useQuery({
+    queryKey: ["selectClass", user?.email],
+    enabled: !loading && Boolean(user?.email),
+    queryFn: async () => {
+      const res = await axiosSecure.get(`/select-class?email=${user.email}`);
+      return Array.isArray(res.data) ? res.data : [];
+    },
+  });
+
+  return [selectClass, refetch, isLoading];
 };
 
 export default useSelectedClass;

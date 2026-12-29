@@ -1,35 +1,47 @@
-import { useEffect } from 'react';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
-import useAuth from './useAuth';
+import { useEffect } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import useAuth from "./useAuth";
 
 const axiosSecure = axios.create({
-  baseURL: 'https://capture-academy-server-eta.vercel.app',
+  baseURL:
+    import.meta.env.VITE_API_URL || "https://capture-academy-server-eta.vercel.app",
 });
+
 const useAxiosSecure = () => {
-  const { logOut } = useAuth()
+  const { logOut } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    axiosSecure.interceptors.request.use((config) => {
-      const token = localStorage.getItem('access-token');
-      if (token) {
-        config.headers.Authorization = `bearer ${token}`;
-      }
-      return config;
-    });
+    const requestInterceptor = axiosSecure.interceptors.request.use(
+      (config) => {
+        const token = localStorage.getItem("access-token");
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
 
-    axiosSecure.interceptors.response.use(
+    const responseInterceptor = axiosSecure.interceptors.response.use(
       (response) => response,
       async (error) => {
-        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
           await logOut();
-          navigate('/login');
+          navigate("/login", { replace: true });
         }
         return Promise.reject(error);
       }
     );
-  }, [logOut, navigate, axiosSecure]);
+
+    // Eject interceptors on unmount to prevent duplicate stacking
+    return () => {
+      axiosSecure.interceptors.request.eject(requestInterceptor);
+      axiosSecure.interceptors.response.eject(responseInterceptor);
+    };
+  }, [logOut, navigate]);
 
   return [axiosSecure];
 };

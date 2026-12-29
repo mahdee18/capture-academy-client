@@ -1,71 +1,105 @@
-import React, { createContext, useEffect, useState } from 'react';
-import { app } from '../firebase/firebase.config';
-import { GoogleAuthProvider, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from "firebase/auth";
-import axios from 'axios';
+import { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import { app } from "../firebase/firebase.config";
+import {
+  GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+import axios from "axios";
 
-export const AuthContext = createContext(null)
+export const AuthContext = createContext(null);
+
+// Initialize once at module scope (prevents recreating on every render)
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "https://capture-academy-server-eta.vercel.app";
+
 const AuthProviders = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-    const auth = getAuth(app)
-    const googleProvider = new GoogleAuthProvider()
-    const [user, setUser] = useState(null)
-    const [loading, setLoading] = useState(true)
+  const createUser = useCallback((email, password) => {
+    setLoading(true);
+    return createUserWithEmailAndPassword(auth, email, password);
+  }, []);
 
-    const createUser = (email, password) => {
-        setLoading(true);
-        return createUserWithEmailAndPassword(auth, email, password)
-    }
-    const signInWithGoogle = () => {
-        setLoading(true);
-        return signInWithPopup(auth, googleProvider)
-    }
-    const signIn = (email, password) => {
-        setLoading(true)
-        return signInWithEmailAndPassword(auth, email, password)
-    }
-    const updateUserProfile = (name, photo) => {
-        return updateProfile(auth.currentUser, {
-            displayName: name, photoURL: photo
-        })
-    }
-    const logOut = () => {
-        return signOut(auth)
-    }
-    useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, currentUser => {
-            setUser(currentUser)
-            if (currentUser) {
-                axios.post("https://capture-academy-server-eta.vercel.app/jwt", { email: currentUser.email })
-                    .then(data => {
-                        console.log(data.data.token);
-                        localStorage.setItem("access-token", data.data.token)
+  const signInWithGoogle = useCallback(() => {
+    setLoading(true);
+    return signInWithPopup(auth, googleProvider);
+  }, []);
 
-                        setLoading(false)
-                    })
-            }
-            else {
-                localStorage.removeItem("access-token")
-            }
+  const signIn = useCallback((email, password) => {
+    setLoading(true);
+    return signInWithEmailAndPassword(auth, email, password);
+  }, []);
 
-        })
-        return () => {
-            return unsubscribe();
+  const updateUserProfile = useCallback((name, photo) => {
+    return updateProfile(auth.currentUser, {
+      displayName: name,
+      photoURL: photo,
+    });
+  }, []);
+
+  const logOut = useCallback(() => {
+    localStorage.removeItem("access-token");
+    return signOut(auth);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!isMounted) return;
+      setUser(currentUser);
+
+      if (currentUser?.email) {
+        try {
+          const { data } = await axios.post(`${API_BASE_URL}/jwt`, {
+            email: currentUser.email,
+          });
+          if (data?.token) {
+            localStorage.setItem("access-token", data.token);
+          }
+        } catch (error) {
+          console.error("Failed to fetch access token:", error?.message);
+          localStorage.removeItem("access-token");
+        } finally {
+          if (isMounted) setLoading(false);
         }
-    }, [])
-    const authInfo = {
-        user,
-        loading,
-        createUser,
-        signInWithGoogle,
-        signIn,
-        updateUserProfile,
-        logOut
-    }
-    return (
-        <AuthContext.Provider value={authInfo}>
-            {children}
-        </AuthContext.Provider>
-    );
+      } else {
+        localStorage.removeItem("access-token");
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
+  }, []);
+
+  const authInfo = useMemo(
+    () => ({
+      user,
+      loading,
+      createUser,
+      signInWithGoogle,
+      signIn,
+      updateUserProfile,
+      logOut,
+    }),
+    [user, loading, createUser, signInWithGoogle, signIn, updateUserProfile, logOut]
+  );
+
+  return (
+    <AuthContext.Provider value={authInfo}>{children}</AuthContext.Provider>
+  );
 };
 
 export default AuthProviders;

@@ -157,11 +157,10 @@ const ManageClasses = () => {
                 key={tab}
                 type="button"
                 onClick={() => setStatusFilter(tab)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${
-                  statusFilter === tab
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition ${statusFilter === tab
                     ? "bg-emerald-600 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                }`}
+                  }`}
               >
                 {tab}
               </button>
@@ -257,7 +256,7 @@ const ManageClasses = () => {
                             type="button"
                             disabled={status === "approved" || Boolean(updatingKey)}
                             onClick={() =>
-                              handleStatusChange("approve", classInfo.class_status, classInfo._id)
+                              handleStatusChange("approve", classInfo._id, classInfo._id)
                             }
                             className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
                           >
@@ -269,7 +268,8 @@ const ManageClasses = () => {
                             type="button"
                             disabled={status === "denied" || Boolean(updatingKey)}
                             onClick={() =>
-                              handleStatusChange("deny", classInfo.class_status, classInfo._id)
+
+                              handleStatusChange("deny", classInfo._id, classInfo._id)
                             }
                             className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40"
                           >

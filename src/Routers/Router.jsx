@@ -10,9 +10,11 @@ import LoadingScreen from "../components/LoadingScreen/LoadingScreen";
 import useAuth from "../Hooks/useAuth";
 import useAdmin from "../Hooks/useAdmin";
 import useInstructor from "../Hooks/useInstructor";
+import Contact from "../Pages/Contact/Contact";
 
 // Lazy-loaded pages for optimal initial bundle size
 const Home = lazy(() => import("../Pages/Home/Home/Home"));
+const Testimonials = lazy(() => import("../Pages/Testimonials/Testimonials"));
 const Instructor = lazy(() => import("../Pages/Instructor/Instructor"));
 const AllClasses = lazy(() => import("../Pages/AllClasses/AllClasses"));
 const Register = lazy(() => import("../Pages/Registrater/Register"));
@@ -62,8 +64,10 @@ const router = createBrowserRouter([
     errorElement: <NotFoundPage />,
     children: [
       { index: true, element: withSuspense(Home) },
+      { path: "testimonials", element: withSuspense(Testimonials) },
       { path: "instructor", element: withSuspense(Instructor) },
       { path: "allclasses", element: withSuspense(AllClasses) },
+      { path: "contact", element: withSuspense(Contact) },
       { path: "register", element: withSuspense(Register) },
       { path: "login", element: withSuspense(Login) },
     ],

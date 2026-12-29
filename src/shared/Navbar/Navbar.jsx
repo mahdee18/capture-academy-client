@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { FiMenu, FiX, FiLogOut, FiGrid, FiChevronDown, FiArrowRight } from "react-icons/fi";
+import {
+  FiMenu,
+  FiX,
+  FiLogOut,
+  FiGrid,
+  FiChevronDown,
+  FiArrowRight,
+} from "react-icons/fi";
 import DarkMode from "../DarkMode/DarkMode";
 import useAuth from "../../Hooks/useAuth";
 
@@ -8,6 +15,7 @@ const BASE_NAV_ITEMS = [
   { label: "Home", to: "/", end: true },
   { label: "Instructors", to: "/instructor" },
   { label: "Classes", to: "/allclasses" },
+  { label: "Contact", to: "/contact" },
 ];
 
 const Navbar = () => {
@@ -30,18 +38,15 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close menus on route change
   useEffect(() => {
     setMobileOpen(false);
     setProfileOpen(false);
   }, [location.pathname]);
 
-  // Reset image error if user photo changes
   useEffect(() => {
     setImgError(false);
   }, [user?.photoURL]);
 
-  // Close profile dropdown when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
@@ -74,17 +79,17 @@ const Navbar = () => {
     .toUpperCase();
 
   const desktopLinkClass = ({ isActive }) =>
-    `relative rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 ${
+    `relative rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 ${
       isActive
         ? "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
     }`;
 
   const mobileLinkClass = ({ isActive }) =>
     `flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
       isActive
         ? "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-        : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/80"
+        : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
     }`;
 
   return (
@@ -92,8 +97,8 @@ const Navbar = () => {
       <header
         className={`sticky top-0 z-40 w-full transition-all duration-300 ${
           scrolled
-            ? "border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/85"
-            : "border-b border-transparent bg-white/70 backdrop-blur-md dark:bg-slate-950/70"
+            ? "border-b border-slate-200 bg-white/90 shadow-sm backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90"
+            : "border-b border-transparent bg-white/80 backdrop-blur-md dark:bg-slate-950/80"
         }`}
       >
         <nav
@@ -103,7 +108,7 @@ const Navbar = () => {
           {/* Brand */}
           <Link
             to="/"
-            className="group flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl"
+            className="group flex items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <img
               src="https://clipartcraft.com/images/transparent-ca-logo-1.png"
@@ -118,8 +123,8 @@ const Navbar = () => {
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <ul className="hidden items-center gap-1 rounded-full border border-slate-200/70 bg-slate-50/80 p-1.5 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/70 lg:flex">
+          {/* Desktop Navigation Pill */}
+          <ul className="hidden items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-800 dark:bg-slate-900 lg:flex">
             {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={desktopLinkClass}>
@@ -165,7 +170,7 @@ const Navbar = () => {
                 {profileOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2.5 w-60 origin-top-right overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                    className="absolute right-0 mt-2.5 w-60 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900"
                   >
                     <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
                       <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
@@ -230,8 +235,8 @@ const Navbar = () => {
 
         {/* Mobile Drawer */}
         <div
-          className={`overflow-hidden border-t border-slate-200/80 bg-white/95 backdrop-blur-xl transition-all duration-300 ease-out dark:border-slate-800/80 dark:bg-slate-950/95 lg:hidden ${
-            mobileOpen ? "max-h-[420px] opacity-100" : "max-h-0 border-t-0 opacity-0"
+          className={`overflow-hidden border-t border-slate-200 bg-white transition-all duration-300 ease-out dark:border-slate-800 dark:bg-slate-950 lg:hidden ${
+            mobileOpen ? "max-h-[460px] opacity-100" : "max-h-0 border-t-0 opacity-0"
           }`}
         >
           <div className="mx-auto max-w-7xl space-y-1 px-4 py-4 sm:px-6">
@@ -247,7 +252,7 @@ const Navbar = () => {
             ))}
 
             {!user && (
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200/80 pt-3 dark:border-slate-800">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800">
                 <Link
                   to="/login"
                   className="flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -266,7 +271,6 @@ const Navbar = () => {
         </div>
       </header>
 
-      {/* Keeps your global theme toggle active outside sticky header clipping */}
       <DarkMode />
     </>
   );

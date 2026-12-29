@@ -15,6 +15,7 @@ import {
 import useAuth from "../../../Hooks/useAuth";
 import useData from "../../../Hooks/useData";
 import useAxiosSecure from "../../../Hooks/useAxiosSecure";
+import { getEnrolledCount, resolveClassPhoto } from "../../../utils/modernMedia";
 
 const STATUS_BADGES = {
   approved:
@@ -39,13 +40,19 @@ const AdminHome = () => {
   });
 
   const stats = useMemo(() => {
-    const approved = classes.filter((c) => c.class_status === "approved").length;
-    const pending = classes.filter(
-      (c) => !c.class_status || c.class_status === "pending"
+    const approved = classes.filter(
+      (c) => String(c?.class_status || "").trim().toLowerCase() === "approved"
     ).length;
-    const denied = classes.filter((c) => c.class_status === "denied").length;
+    const pending = classes.filter(
+      (c) => !c?.class_status || String(c.class_status).trim().toLowerCase() === "pending"
+    ).length;
+    const denied = classes.filter(
+      (c) => String(c?.class_status || "").trim().toLowerCase() === "denied"
+    ).length;
+
+    // Reads real MongoDB `enrolled_class` field via helper
     const totalEnrolled = classes.reduce(
-      (sum, c) => sum + (Number(c.enrolled_student) || 0),
+      (sum, c) => sum + getEnrolledCount(c),
       0
     );
 
@@ -143,7 +150,7 @@ const AdminHome = () => {
         ].map(({ label, value, icon: Icon, accent }) => (
           <div
             key={label}
-            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -153,8 +160,8 @@ const AdminHome = () => {
                 <Icon className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white">
-              {loading ? "—" : value}
+            <p className="mt-3 text-3xl font-extrabold tabular-nums text-slate-900 dark:text-slate-50">
+              {loading ? "—" : value.toLocaleString()}
             </p>
           </div>
         ))}
@@ -162,8 +169,8 @@ const AdminHome = () => {
 
       {/* Distribution Bars */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
             Class Approval Breakdown
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -178,8 +185,8 @@ const AdminHome = () => {
               const p = pct(count, stats.totalClasses);
               return (
                 <div key={label}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700 dark:text-slate-300">{label}</span>
+                  <div className="mb-1.5 flex items-center justify-between text-xs font-semibold tabular-nums">
+                    <span className="text-slate-700 dark:text-slate-200">{label}</span>
                     <span className="text-slate-500 dark:text-slate-400">
                       {count} ({p}%)
                     </span>
@@ -196,8 +203,8 @@ const AdminHome = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
             User Role Distribution
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -212,8 +219,8 @@ const AdminHome = () => {
               const p = pct(count, stats.totalUsers);
               return (
                 <div key={label}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-700 dark:text-slate-300">{label}</span>
+                  <div className="mb-1.5 flex items-center justify-between text-xs font-semibold tabular-nums">
+                    <span className="text-slate-700 dark:text-slate-200">{label}</span>
                     <span className="text-slate-500 dark:text-slate-400">
                       {count} ({p}%)
                     </span>
@@ -232,9 +239,9 @@ const AdminHome = () => {
       </div>
 
       {/* Recent Submissions */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex items-center justify-between border-b border-slate-200/80 px-5 py-4 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
             Recent Class Submissions
           </h2>
           <Link
@@ -258,21 +265,24 @@ const AdminHome = () => {
             No class submissions yet.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {recentClasses.map((cls) => {
-              const status = cls.class_status || "pending";
+              const status = String(cls.class_status || "pending").trim().toLowerCase();
               const badge = STATUS_BADGES[status] || STATUS_BADGES.pending;
+              const imgUrl = resolveClassPhoto(cls);
+
               return (
                 <div
                   key={cls._id}
-                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div className="h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                      {cls.class_image ? (
+                      {imgUrl ? (
                         <img
-                          src={cls.class_image}
+                          src={imgUrl}
                           alt={cls.class_name}
+                          loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -282,11 +292,12 @@ const AdminHome = () => {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
                         {cls.class_name}
                       </p>
-                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                        {cls.instructor_name} • ${Number(cls.price || 0).toFixed(2)}
+                      <p className="truncate text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                        {cls.instructor_name} • ${Number(cls.price || 0).toFixed(2)} •{" "}
+                        {getEnrolledCount(cls).toLocaleString()} enrolled
                       </p>
                     </div>
                   </div>

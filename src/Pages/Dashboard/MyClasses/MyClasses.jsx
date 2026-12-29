@@ -15,6 +15,7 @@ import {
 } from "react-icons/fi";
 import useAxiosSecure from "../../../Hooks/useAxiosSecure";
 import useAuth from "../../../Hooks/useAuth";
+import { getEnrolledCount } from "../../../utils/modernMedia";
 
 const STATUS_BADGES = {
   approved:
@@ -47,12 +48,15 @@ const MyClasses = () => {
   const stats = useMemo(
     () => ({
       total: addedClasses.length,
-      approved: addedClasses.filter((c) => c.class_status === "approved").length,
-      pending: addedClasses.filter(
-        (c) => !c.class_status || c.class_status === "pending"
+      approved: addedClasses.filter(
+        (c) => String(c?.class_status || "").trim().toLowerCase() === "approved"
       ).length,
+      pending: addedClasses.filter(
+        (c) => !c?.class_status || String(c.class_status).trim().toLowerCase() === "pending"
+      ).length,
+      // Reads real MongoDB `enrolled_class` field via helper
       enrolled: addedClasses.reduce(
-        (sum, c) => sum + (Number(c.enrolled_student) || 0),
+        (sum, c) => sum + getEnrolledCount(c),
         0
       ),
     }),
@@ -77,7 +81,7 @@ const MyClasses = () => {
           <span className="inline-flex items-center rounded-full bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-400">
             Instructor Studio
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl">
             My Classes
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -104,7 +108,7 @@ const MyClasses = () => {
         ].map(({ label, value, icon: Icon, color }) => (
           <div
             key={label}
-            className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -114,15 +118,15 @@ const MyClasses = () => {
                 <Icon className="h-4 w-4" />
               </span>
             </div>
-            <p className="mt-3 text-3xl font-bold text-slate-900 dark:text-white">
-              {isLoading ? "—" : value}
+            <p className="mt-3 text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
+              {isLoading ? "—" : value.toLocaleString()}
             </p>
           </div>
         ))}
       </div>
 
       {/* Table Container */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {isLoading ? (
           <div className="space-y-3 p-5">
             {[1, 2, 3].map((n) => (
@@ -149,7 +153,7 @@ const MyClasses = () => {
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
               <FiBookOpen className="h-6 w-6" />
             </span>
-            <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">
+            <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-slate-50">
               No classes published yet
             </h3>
             <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
@@ -167,7 +171,7 @@ const MyClasses = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
                   <th className="px-5 py-3.5">#</th>
                   <th className="px-5 py-3.5">Class Name</th>
                   <th className="px-5 py-3.5">Status</th>
@@ -175,21 +179,22 @@ const MyClasses = () => {
                   <th className="px-5 py-3.5 text-right">Feedback</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {addedClasses.map((cls, index) => {
-                  const status = cls.class_status || "pending";
+                  const status = String(cls.class_status || "pending").trim().toLowerCase();
                   const badge = STATUS_BADGES[status] || STATUS_BADGES.pending;
                   const feedbackList = getFeedbackList(cls.feedback);
+                  const enrolledCount = getEnrolledCount(cls);
 
                   return (
                     <tr
                       key={cls._id || index}
-                      className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                     >
-                      <td className="px-5 py-4 font-medium text-slate-400 dark:text-slate-500">
+                      <td className="px-5 py-4 font-medium tabular-nums text-slate-400 dark:text-slate-500">
                         {String(index + 1).padStart(2, "0")}
                       </td>
-                      <td className="px-5 py-4 font-semibold text-slate-900 dark:text-white">
+                      <td className="px-5 py-4 font-semibold text-slate-900 dark:text-slate-50">
                         {cls.class_name}
                       </td>
                       <td className="px-5 py-4">
@@ -199,9 +204,9 @@ const MyClasses = () => {
                           {status}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-slate-600 dark:text-slate-300">
-                        {Number(cls.enrolled_student) || 0} student
-                        {Number(cls.enrolled_student) === 1 ? "" : "s"}
+                      <td className="px-5 py-4 tabular-nums text-slate-600 dark:text-slate-300">
+                        {enrolledCount.toLocaleString()} student
+                        {enrolledCount === 1 ? "" : "s"}
                       </td>
                       <td className="px-5 py-4 text-right">
                         {feedbackList.length > 0 ? (
@@ -246,7 +251,7 @@ const MyClasses = () => {
                 <p className="text-xs font-bold uppercase tracking-widest text-rose-600 dark:text-rose-400">
                   Admin Feedback
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">
                   {activeFeedback.className}
                 </h3>
               </div>

@@ -2,9 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="https://clipartcraft.com/images/transparent-ca-logo-1.png" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="https://clipartcraft.com/images/transparent-ca-logo-1.png"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Capture Academy</title>
+    <script>
+      (function () {
+        try {
+          const saved = localStorage.getItem("theme");
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const theme = saved === "dark" || saved === "light"
+            ? saved
+            : prefersDark
+              ? "dark"
+              : "light";
+          const root = document.documentElement;
+          root.classList.toggle("dark", theme === "dark");
+          root.setAttribute("data-theme", theme);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,45 +1,40 @@
-// DarkModeToggle.js
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { FiSun, FiMoon } from "react-icons/fi";
 
 const DarkModeToggle = () => {
-  const [darkMode, setDarkMode] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    if (typeof document !== "undefined") {
+      return document.documentElement.classList.contains("dark") ? "dark" : "light";
+    }
+    return "light";
+  });
 
   useEffect(() => {
-    const isDarkMode = localStorage.getItem("darkMode") === "true";
-    setDarkMode(isDarkMode);
-    document.documentElement.classList.toggle("dark", isDarkMode);
-  }, []);
+    const isDark = theme === "dark";
+    const root = document.documentElement;
+    root.classList.toggle("dark", isDark);
+    root.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
   const toggleDarkMode = () => {
-    const updatedMode = !darkMode;
-    localStorage.setItem("darkMode", updatedMode);
-    setDarkMode(updatedMode);
-    document.documentElement.classList.toggle("dark", updatedMode);
-
-    // Update the page background color based on the dark mode status
-    if (updatedMode) {
-      document.documentElement.style.backgroundColor = "#1f2937";
-      document.documentElement.style.color = "#ffffff";
-      document.getElementsByClassName("nav")[0].style.background = "white";
-      document.getElementsByClassName("nav")[0].style.color = "black";
-    } else {
-      document.documentElement.style.backgroundColor = "#ffffff";
-      document.documentElement.style.color = "#1f2937";
-      document.getElementsByClassName("nav")[0].style.background = "#ffffff";
-      document.getElementsByClassName("nav")[0].style.color = "#1f2937";
-    }
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
+
+  const isDark = theme === "dark";
 
   return (
     <button
-      className="fixed bottom-12 right-12 p-2 rounded-full bg-gray-300 dark:bg-gray-700"
+      type="button"
       onClick={toggleDarkMode}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-slate-700 shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700/80 dark:bg-slate-800/80 dark:text-amber-400"
     >
-      {darkMode ? (
-        <FiSun className="w-6 h-6 text-yellow-500" />
+      {isDark ? (
+        <FiSun className="h-5 w-5" />
       ) : (
-        <FiMoon className="w-6 h-6 text-gray-500" />
+        <FiMoon className="h-5 w-5" />
       )}
     </button>
   );
